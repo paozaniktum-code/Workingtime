@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบลงเวลาทำงาน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Sarabun', sans-serif;
+    }
+    .gradient-bg {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 50%, #1e3a5f 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    .btn-checkin {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    .btn-checkout {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+    .status-checkin {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    .status-checkout {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .pulse-effect::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: inherit;
+      animation: pulse-ring 2s ease-out infinite;
+      z-index: -1;
+    }
+    .record-item {
+      animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full gradient-bg">
+  <div id="app-wrapper" class="h-full w-full overflow-auto">
+   <div class="min-h-full w-full p-4 md:p-8">
+    <div class="max-w-2xl mx-auto"><!-- Header -->
+     <header class="text-center mb-8">
+      <h1 id="app-title" class="text-3xl md:text-4xl font-bold text-white mb-2">ระบบลงเวลาทำงาน</h1>
+      <p id="company-name" class="text-blue-200 text-lg">บริษัท ABC จำกัด</p>
+     </header><!-- Main Card -->
+     <div class="bg-white rounded-3xl card-shadow p-6 md:p-8 mb-6"><!-- Current Time Display -->
+      <div class="text-center mb-6">
+       <div id="current-date" class="text-gray-500 text-lg mb-1"></div>
+       <div id="current-time" class="text-5xl font-bold text-gray-800 tracking-wider"></div>
+      </div><!-- Camera Section -->
+      <div class="relative mb-6">
+       <div id="camera-container" class="relative bg-gray-900 rounded-2xl overflow-hidden aspect-video flex items-center justify-center">
+        <video id="video" class="w-full h-full object-cover hidden" autoplay playsinline></video>
+        <canvas id="canvas" class="hidden"></canvas><img id="captured-photo" class="w-full h-full object-cover hidden" alt="ภาพถ่าย">
+        <div id="camera-placeholder" class="text-center text-gray-400 p-8">
+         <svg class="w-16 h-16 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+         </svg>
+         <p>กดปุ่มเปิดกล้องเพื่อถ่ายภาพ</p>
+        </div>
+       </div><!-- Camera Controls -->
+       <div class="flex justify-center gap-3 mt-4"><button id="btn-start-camera" class="px-5 py-2.5 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-medium transition-all flex items-center gap-2">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+         </svg> เปิดกล้อง </button> <button id="btn-capture" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-medium transition-all flex items-center gap-2 hidden">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+         </svg> ถ่ายภาพ </button> <button id="btn-retake" class="px-5 py-2.5 bg-gray-500 hover:bg-gray-400 text-white rounded-xl font-medium transition-all flex items-center gap-2 hidden">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+         </svg> ถ่ายใหม่ </button>
+       </div>
+      </div><!-- Name Input -->
+      <div class="mb-6"><label for="employee-name" class="block text-gray-600 font-medium mb-2">ชื่อพนักงาน</label> <input type="text" id="employee-name" placeholder="กรอกชื่อ-นามสกุล" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors text-lg">
+      </div><!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-4 mb-4"><button id="btn-checkin" class="relative btn-checkin text-white py-4 rounded-xl font-semibold text-lg transition-all hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+        </svg><span>Check-in</span> </button> <button id="btn-checkout" class="relative btn-checkout text-white py-4 rounded-xl font-semibold text-lg transition-all hover:opacity-90 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg><span>Check-out</span> </button>
+      </div><!-- Message -->
+      <div id="message" class="text-center py-3 rounded-xl hidden"></div>
+     </div><!-- Records Section -->
+     <div class="bg-white/95 backdrop-blur rounded-3xl card-shadow p-6">
+      <div class="flex items-center justify-between mb-4">
+       <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg> ประวัติการลงเวลา</h2><span id="record-count" class="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">0 รายการ</span>
+      </div>
+      <div id="records-container" class="space-y-3 max-h-96 overflow-auto">
+       <div id="empty-state" class="text-center py-8 text-gray-400">
+        <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <p>ยังไม่มีรายการลงเวลา</p>
+       </div>
+      </div><!-- Limit Warning -->
+      <div id="limit-warning" class="hidden mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-sm text-center">
+       ⚠️ ถึงขีดจำกัดแล้ว (999 รายการ) กรุณาลบรายการเก่าก่อน
+      </div>
+     </div><!-- Footer -->
+     <footer class="text-center mt-6 text-blue-200 text-sm">
+      <p>© 2024 ระบบลงเวลาทำงาน</p>
+     </footer>
+    </div>
+   </div>
+  </div><!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+   <div class="bg-white rounded-2xl p-6 max-w-sm mx-4 shadow-2xl">
+    <h3 class="text-lg font-bold text-gray-800 mb-2">ยืนยันการลบ</h3>
+    <p class="text-gray-600 mb-4">คุณต้องการลบรายการนี้หรือไม่?</p>
+    <div class="flex gap-3"><button id="cancel-delete" class="flex-1 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl font-medium transition-colors">ยกเลิก</button> <button id="confirm-delete" class="flex-1 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-medium transition-colors">ลบ</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      app_title: 'ระบบลงเวลาทำงาน',
+      company_name: 'บริษัท ABC จำกัด',
+      primary_color: '#1e3a5f',
+      secondary_color: '#ffffff',
+      text_color: '#1f2937',
+      accent_color: '#10b981',
+      secondary_accent: '#f59e0b'
+    };
+
+    // App state
+    let records = [];
+    let capturedPhoto = null;
+    let videoStream = null;
+    let deleteTarget = null;
+
+    // DOM Elements
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const capturedPhotoImg = document.getElementById('captured-photo');
+    const cameraPlaceholder = document.getElementById('camera-placeholder');
+    const btnStartCamera = document.getElementById('btn-start-camera');
+    const btnCapture = document.getElementById('btn-capture');
+    const btnRetake = document.getElementById('btn-retake');
+    const btnCheckin = document.getElementById('btn-checkin');
+    const btnCheckout = document.getElementById('btn-checkout');
+    const employeeNameInput = document.getElementById('employee-name');
+    const messageDiv = document.getElementById('message');
+    const recordsContainer = document.getElementById('records-container');
+    const emptyState = document.getElementById('empty-state');
+    const recordCount = document.getElementById('record-count');
+    const limitWarning = document.getElementById('limit-warning');
+    const deleteModal = document.getElementById('delete-modal');
+    const cancelDelete = document.getElementById('cancel-delete');
+    const confirmDelete = document.getElementById('confirm-delete');
+
+    // Update clock
+    function updateClock() {
+      const now = new Date();
+      const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+      
+      document.getElementById('current-date').textContent = now.toLocaleDateString('th-TH', dateOptions);
+      document.getElementById('current-time').textContent = now.toLocaleTimeString('th-TH', timeOptions);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Camera functions
+    async function startCamera() {
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } 
+        });
+        video.srcObject = videoStream;
+        video.classList.remove('hidden');
+        cameraPlaceholder.classList.add('hidden');
+        capturedPhotoImg.classList.add('hidden');
+        btnStartCamera.classList.add('hidden');
+        btnCapture.classList.remove('hidden');
+        btnRetake.classList.add('hidden');
+        capturedPhoto = null;
+      } catch (err) {
+        showMessage('ไม่สามารถเข้าถึงกล้องได้ กรุณาอนุญาตการใช้งานกล้อง', 'error');
+      }
+    }
+
+    function capturePhoto() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      capturedPhoto = canvas.toDataURL('image/jpeg', 0.8);
+      capturedPhotoImg.src = capturedPhoto;
+      capturedPhotoImg.classList.remove('hidden');
+      video.classList.add('hidden');
+      btnCapture.classList.add('hidden');
+      btnRetake.classList.remove('hidden');
+      stopCamera();
+    }
+
+    function retakePhoto() {
+      capturedPhoto = null;
+      capturedPhotoImg.classList.add('hidden');
+      btnRetake.classList.add('hidden');
+      startCamera();
+    }
+
+    function stopCamera() {
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+      }
+    }
+
+    function resetCamera() {
+      stopCamera();
+      capturedPhoto = null;
+      video.classList.add('hidden');
+      capturedPhotoImg.classList.add('hidden');
+      cameraPlaceholder.classList.remove('hidden');
+      btnStartCamera.classList.remove('hidden');
+      btnCapture.classList.add('hidden');
+      btnRetake.classList.add('hidden');
+    }
+
+    // Message display
+    function showMessage(text, type = 'success') {
+      messageDiv.textContent = text;
+      messageDiv.className = `text-center py-3 rounded-xl font-medium ${
+        type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+      }`;
+      messageDiv.classList.remove('hidden');
+      setTimeout(() => messageDiv.classList.add('hidden'), 3000);
+    }
+
+    // Record attendance
+    async function recordAttendance(status) {
+      const name = employeeNameInput.value.trim();
+      
+      if (!name) {
+        showMessage('กรุณากรอกชื่อพนักงาน', 'error');
+        return;
+      }
+      
+      if (!capturedPhoto) {
+        showMessage('กรุณาถ่ายภาพยืนยันตัวตน', 'error');
+        return;
+      }
+
+      if (records.length >= 999) {
+        limitWarning.classList.remove('hidden');
+        showMessage('ถึงขีดจำกัดแล้ว กรุณาลบรายการเก่าก่อน', 'error');
+        return;
+      }
+
+      const now = new Date();
+      const record = {
+        name: name,
+        date: now.toLocaleDateString('th-TH'),
+        time: now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+        photo: capturedPhoto,
+        status: status
+      };
+
+      // Disable buttons during save
+      btnCheckin.disabled = true;
+      btnCheckout.disabled = true;
+
+      const result = await window.dataSdk.create(record);
+      
+      btnCheckin.disabled = false;
+      btnCheckout.disabled = false;
+
+      if (result.isOk) {
+        showMessage(`${status === 'check-in' ? 'Check-in' : 'Check-out'} สำเร็จ!`, 'success');
+        employeeNameInput.value = '';
+        resetCamera();
+      } else {
+        showMessage('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง', 'error');
+      }
+    }
+
+    // Delete record
+    function showDeleteModal(record) {
+      deleteTarget = record;
+      deleteModal.classList.remove('hidden');
+    }
+
+    function hideDeleteModal() {
+      deleteTarget = null;
+      deleteModal.classList.add('hidden');
+    }
+
+    async function deleteRecord() {
+      if (!deleteTarget) return;
+      
+      confirmDelete.disabled = true;
+      confirmDelete.textContent = 'กำลังลบ...';
+      
+      const result = await window.dataSdk.delete(deleteTarget);
+      
+      confirmDelete.disabled = false;
+      confirmDelete.textContent = 'ลบ';
+      hideDeleteModal();
+      
+      if (result.isOk) {
+        showMessage('ลบรายการสำเร็จ', 'success');
+      } else {
+        showMessage('เกิดข้อผิดพลาดในการลบ', 'error');
+      }
+    }
+
+    // Render records
+    function renderRecords() {
+      const existingItems = new Map();
+      recordsContainer.querySelectorAll('.record-item').forEach(el => {
+        existingItems.set(el.dataset.id, el);
+      });
+
+      if (records.length === 0) {
+        emptyState.classList.remove('hidden');
+        recordCount.textContent = '0 รายการ';
+        limitWarning.classList.add('hidden');
+        existingItems.forEach(el => el.remove());
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      recordCount.textContent = `${records.length} รายการ`;
+      
+      if (records.length >= 999) {
+        limitWarning.classList.remove('hidden');
+      } else {
+        limitWarning.classList.add('hidden');
+      }
+
+      // Sort by most recent first
+      const sortedRecords = [...records].reverse();
+      
+      sortedRecords.forEach((record, index) => {
+        const id = record.__backendId;
+        
+        if (existingItems.has(id)) {
+          // Update existing item
+          const el = existingItems.get(id);
+          updateRecordElement(el, record);
+          existingItems.delete(id);
+        } else {
+          // Create new item
+          const el = createRecordElement(record);
+          if (index === 0) {
+            recordsContainer.insertBefore(el, recordsContainer.firstChild);
+          } else {
+            const prevRecord = sortedRecords[index - 1];
+            const prevEl = recordsContainer.querySelector(`[data-id="${prevRecord.__backendId}"]`);
+            if (prevEl && prevEl.nextSibling) {
+              recordsContainer.insertBefore(el, prevEl.nextSibling);
+            } else {
+              recordsContainer.appendChild(el);
+            }
+          }
+        }
+      });
+
+      // Remove deleted items
+      existingItems.forEach(el => el.remove());
+    }
+
+    function createRecordElement(record) {
+      const div = document.createElement('div');
+      div.className = 'record-item bg-gray-50 rounded-xl p-4 flex items-center gap-4 hover:bg-gray-100 transition-colors';
+      div.dataset.id = record.__backendId;
+      updateRecordElement(div, record);
+      return div;
+    }
+
+    function updateRecordElement(el, record) {
+      const statusClass = record.status === 'check-in' ? 'status-checkin' : 'status-checkout';
+      const statusText = record.status === 'check-in' ? 'เข้างาน' : 'ออกงาน';
+      
+      el.innerHTML = `
+        <img src="${record.photo}" alt="ภาพถ่าย" class="w-14 h-14 rounded-full object-cover border-2 border-white shadow">
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-gray-800 truncate">${record.name}</div>
+          <div class="text-sm text-gray-500">${record.date} • ${record.time}</div>
+        </div>
+        <span class="${statusClass} text-white text-xs font-medium px-3 py-1.5 rounded-full">${statusText}</span>
+        <button class="delete-btn p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="ลบ">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+        </button>
+      `;
+      
+      el.querySelector('.delete-btn').onclick = () => showDeleteModal(record);
+    }
+
+    // Event listeners
+    btnStartCamera.addEventListener('click', startCamera);
+    btnCapture.addEventListener('click', capturePhoto);
+    btnRetake.addEventListener('click', retakePhoto);
+    btnCheckin.addEventListener('click', () => recordAttendance('check-in'));
+    btnCheckout.addEventListener('click', () => recordAttendance('check-out'));
+    cancelDelete.addEventListener('click', hideDeleteModal);
+    confirmDelete.addEventListener('click', deleteRecord);
+    deleteModal.addEventListener('click', (e) => {
+      if (e.target === deleteModal) hideDeleteModal();
+    });
+
+    // Data handler
+    const dataHandler = {
+      onDataChanged(data) {
+        records = data;
+        renderRecords();
+      }
+    };
+
+    // Config change handler
+    async function onConfigChange(config) {
+      document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+      document.getElementById('company-name').textContent = config.company_name || defaultConfig.company_name;
+    }
+
+    // Capabilities
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => { config.primary_color = value; window.elementSdk.setConfig({ primary_color: value }); }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (value) => { config.secondary_color = value; window.elementSdk.setConfig({ secondary_color: value }); }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => { config.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+          },
+          {
+            get: () => config.accent_color || defaultConfig.accent_color,
+            set: (value) => { config.accent_color = value; window.elementSdk.setConfig({ accent_color: value }); }
+          },
+          {
+            get: () => config.secondary_accent || defaultConfig.secondary_accent,
+            set: (value) => { config.secondary_accent = value; window.elementSdk.setConfig({ secondary_accent: value }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['company_name', config.company_name || defaultConfig.company_name]
+      ]);
+    }
+
+    // Initialize
+    async function init() {
+      if (window.dataSdk) {
+        await window.dataSdk.init(dataHandler);
+      }
+      
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities,
+          mapToEditPanelValues
+        });
+      }
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c1b9530e52e06b6',t:'MTc2OTA0ODUzOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
